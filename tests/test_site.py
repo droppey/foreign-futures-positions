@@ -4,6 +4,7 @@ import re
 from study.config import ROOT
 
 HTML = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8")
 JS = (ROOT / "site" / "data.js").read_text(encoding="utf-8")
 DATA = json.loads(JS.removeprefix("window.STUDY = ").removesuffix(";\n"))
 TESTS = {t["id"]: t for t in DATA["tests"]}
@@ -29,7 +30,23 @@ def test_headline_numbers_exist_in_data():
 
 def test_prose_about_the_change_test_holds():
     assert TESTS["change"]["significant"] and not any(TESTS[f"change_offset_{k}"]["significant"] for k in range(1, 5))
-    assert "事後檢查" in HTML and "四種都沒有通過" in HTML
+    assert "事後檢查" in HTML and "四種都沒有同時通過" in HTML
+    assert TESTS["change_offset_4"]["p_t"] < .05 < TESTS["change_offset_4"]["p_shift"]
+    assert TESTS["change_daily"]["significant"] and TESTS["year_demeaned"]["significant"]
+    assert not TESTS["percentile"]["significant"]
+
+
+def test_readme_numbers_match_data():
+    for key in ("main", "change", "change_daily", "year_demeaned"):
+        assert f"低 {TESTS[key]['b'] * 100:.2f}%" in README
+
+
+def test_2022_story_holds():
+    year = {}
+    for rule, b in DATA["backtest"].items():
+        last = {d[:4]: e for d, e in zip(b["dates"], b["equity"])}
+        year[rule] = last["2022"] / last["2021"] - 1
+    assert year["long"] < 0 < year["follow"] and year["relative"] < 0
 
 
 def test_required_notes():

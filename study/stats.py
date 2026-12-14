@@ -29,18 +29,19 @@ def is_significant(p_t: float, p_shift: float) -> bool:
     return bool(p_t < .05 and p_shift < .05)
 
 
-def ols(df: pd.DataFrame) -> dict:
+def ols(df: pd.DataFrame, lags: int = NW_LAGS) -> dict:
     """Newey-West regression of df.y on df.x and, if present, df.c."""
     fit = sm.OLS(df.y, sm.add_constant(df.drop(columns="y"))).fit(
-        cov_type="HAC", cov_kwds={"maxlags": NW_LAGS, "use_correction": True}, use_t=True)
+        cov_type="HAC", cov_kwds={"maxlags": lags, "use_correction": True}, use_t=True)
     low, high = fit.conf_int().loc["x"]
     return {"b": fit.params["x"], "ci_low": low, "ci_high": high, "p_t": fit.pvalues["x"], "n": len(df)}
 
 
-def regress(signal: pd.Series, fwd: pd.Series, step: int, offset: int = 0, control: pd.Series | None = None) -> dict:
+def regress(signal: pd.Series, fwd: pd.Series, step: int, offset: int = 0, control: pd.Series | None = None,
+            lags: int = NW_LAGS) -> dict:
     cols = {"x": signal, "y": fwd} | ({} if control is None else {"c": control})
     daily = _trim(pd.DataFrame(cols))
-    out = ols(daily.iloc[offset::step])
+    out = ols(daily.iloc[offset::step], lags)
     # Circular shifts keep the signal's slow movement but break its link with later returns.
     # With a control, only the part of the signal it does not explain is shifted: shifting the raw signal
     # would also break their correlation and make the test reject too often.

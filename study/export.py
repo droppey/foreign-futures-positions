@@ -39,6 +39,12 @@ def build(net: pd.Series, spot: pd.Series, daily: pd.Series, price: pd.Series, s
     for k in range(1, HOLD):  # added after seeing that "change" was significant; not part of the registered tests
         add(f"change_offset_{k}", "事後檢查", f"空單 5 天變化，取樣起點往後 {k} 天",
             stats.regress(change_5d(level, settlements), week, HOLD, offset=k))
+    # Every start at once: the five-day returns overlap, so the standard errors need more lags.
+    add("change_daily", "事後檢查", "空單 5 天變化，每天取一筆（期間重疊）",
+        stats.regress(change_5d(level, settlements), week, 1, lags=2 * HOLD))
+    # A year's average is only known once the year is over, so this describes the past and cannot be traded.
+    add("year_demeaned", "事後檢查", "空單水位，扣掉當年平均",
+        stats.regress(level - level.groupby(level.index.year).transform("mean"), week, HOLD))
 
     trading = {}
     for rule in backtest.RULES:

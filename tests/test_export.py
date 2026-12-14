@@ -8,7 +8,7 @@ import run
 from study import export
 
 IDS = (["main", "next_day", "change", "with_spot", "month"] + [f"offset_{i}" for i in range(1, 5)]
-       + [f"year_{y}" for y in range(2018, 2027)] + ["no_2020", "percentile"] + [f"change_offset_{i}" for i in range(1, 5)])
+       + [f"year_{y}" for y in range(2018, 2027)] + ["no_2020", "percentile"] + [f"change_offset_{i}" for i in range(1, 5)] + ["change_daily", "year_demeaned"])
 
 
 @pytest.fixture(scope="module")
@@ -28,7 +28,7 @@ def test_every_registered_test_is_exported(payload):
 
 def test_years_have_no_p_values(payload):
     for t in payload["tests"]:
-        assert (t["p_t"] is None) == (t["id"].startswith("year_") or t["id"] == "no_2020")
+        assert (t["p_t"] is None) == (t["id"][5:].isdigit() or t["id"] == "no_2020")
 
 
 def test_data_js_is_valid_json_without_nan(payload, tmp_path):

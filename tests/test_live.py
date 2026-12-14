@@ -13,7 +13,7 @@ URL = "https://www.taifex.com.tw/cht/3/futContractsDateDown"
 
 
 @pytest.mark.live
-@pytest.mark.parametrize("finmind_id, taifex_id", [("TX", "TXF"), ("MTX", "MXF")])
+@pytest.mark.parametrize("finmind_id, taifex_id", [("TX", "TXF"), ("MTX", "MXF"), ("TMF", "TMF")])
 def test_foreign_open_interest_matches_taifex(finmind_id, taifex_id):
     start = date.today() - timedelta(days=3 * 365 - 5)
     body = net._download(URL, {"queryStartDate": f"{start:%Y/%m/%d}", "queryEndDate": DATA_END.replace("-", "/"),
