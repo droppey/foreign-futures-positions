@@ -1,6 +1,7 @@
 """Downloads with a local cache, so a rerun never asks the same server twice."""
 import calendar
 import csv
+import http.client
 import io
 import json
 import os
@@ -25,11 +26,16 @@ def ssl_context() -> ssl.SSLContext:
 
 
 def _download(url: str, form: dict | None = None) -> bytes:
-    time.sleep(1)  # be polite to free services
     body = urllib.parse.urlencode(form).encode() if form else None
     req = urllib.request.Request(url, data=body, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=120, context=ssl_context()) as r:
-        return r.read()
+    for attempt in range(3):  # TAIFEX sometimes drops the connection halfway through a yearly file
+        time.sleep(1 + 4 * attempt)  # be polite to free services
+        try:
+            with urllib.request.urlopen(req, timeout=120, context=ssl_context()) as r:
+                return r.read()
+        except (http.client.IncompleteRead, ConnectionError, TimeoutError):
+            if attempt == 2:
+                raise
 
 
 def _write(cache: Path, data: bytes) -> None:

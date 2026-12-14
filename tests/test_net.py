@@ -1,3 +1,4 @@
+import http.client
 import io
 import ssl
 import zipfile
@@ -69,3 +70,21 @@ def test_ssl_context_is_not_strict_but_verifies():
     ctx = net.ssl_context()
     assert not ctx.verify_flags & ssl.VERIFY_X509_STRICT
     assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
+
+
+def test_broken_download_is_retried_then_reported(monkeypatch):
+    class Reply(io.BytesIO):
+        def read(self):
+            tries.append(1)
+            if len(tries) < fail_until:
+                raise http.client.IncompleteRead(b"")
+            return b"ok"
+
+    monkeypatch.setattr(net.time, "sleep", lambda s: None)
+    monkeypatch.setattr(net.urllib.request, "urlopen", lambda *a, **k: Reply())
+    tries, fail_until = [], 3
+    assert net._download("https://x.invalid") == b"ok"
+    tries, fail_until = [], 99
+    with pytest.raises(http.client.IncompleteRead):
+        net._download("https://x.invalid")
+    assert len(tries) == 3
