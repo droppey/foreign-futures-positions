@@ -43,7 +43,7 @@ def build(net: pd.Series, spot: pd.Series, daily: pd.Series, price: pd.Series, s
     add("change_daily", "事後檢查", "空單 5 天變化，每天取一筆（期間重疊）",
         stats.regress(change_5d(level, settlements), week, 1, lags=2 * HOLD))
     # A year's average is only known once the year is over, so this describes the past and cannot be traded.
-    add("year_demeaned", "事後檢查", "空單水位，扣掉當年平均",
+    add("within_year", "事後檢查", "空單水位，扣掉當年平均",
         stats.regress(level - level.groupby(level.index.year).transform("mean"), week, HOLD))
 
     trading = {}

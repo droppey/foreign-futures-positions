@@ -634,7 +634,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
   var off = [1, 2, 3, 4].map(function (k) { return -T["change_offset_" + k].b; });
   $("s-change").textContent = "外資空單在 5 天內每多 1 萬口，之後一週的報酬平均差 " + pct(-T.change.b) + "，通過了兩種檢定（p 值是 " + pval(T.change.p_t) + " 和 " + pval(T.change.p_shift) + "）。但這個大小不穩定。";
   $("s-change2").textContent = "換起點後，報酬差只剩 " + pct(Math.max.apply(null, off)) + " 到 " + pct(Math.min.apply(null, off)) + "。往後 4 天那次通過了 t 檢定（p = " + pval(T.change_offset_4.p_t) + "），但平移檢定沒過（p = " + pval(T.change_offset_4.p_shift) + "）。如果每天都取一筆、把五種起點合起來算，報酬差是 " + pct(-T.change_daily.b) + "，兩種檢定都通過（p = " + pval(T.change_daily.p_t) + " 和 " + pval(T.change_daily.p_shift) + "）。";
-  $("s-year2").textContent = "九年都同方向，不太像巧合。把每年的平均水位扣掉再合起來看，空單每多 1 萬口，之後一週報酬平均差 " + pct(-T.year_demeaned.b) + "，兩種檢定都通過（p = " + pval(T.year_demeaned.p_t) + " 和 " + pval(T.year_demeaned.p_shift) + "）。也就是說，在同一年裡，空單比當年平均多的時候，之後一週確實偏弱。";
+  $("s-year2").textContent = "九年都同方向，不太像巧合。把每年的平均水位扣掉再合起來看，空單每多 1 萬口，之後一週報酬平均差 " + pct(-T.within_year.b) + "，兩種檢定都通過（p 值是 " + pval(T.within_year.p_t) + " 和 " + pval(T.within_year.p_shift) + "）。也就是說，在同一年裡，空單比當年平均多的時候，之後一週確實偏弱。";
 
   function draw() { dots($("c1"), g1, "五組的平均報酬和信賴區間，數字在下面的表。"); fig2(); dots($("c3"), g3, "兩組的平均報酬和信賴區間，數字在下面的表。"); fig4(); }
   draw();

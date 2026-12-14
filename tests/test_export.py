@@ -8,7 +8,7 @@ import run
 from study import export
 
 IDS = (["main", "next_day", "change", "with_spot", "month"] + [f"offset_{i}" for i in range(1, 5)]
-       + [f"year_{y}" for y in range(2018, 2027)] + ["no_2020", "percentile"] + [f"change_offset_{i}" for i in range(1, 5)] + ["change_daily", "year_demeaned"])
+       + [f"year_{y}" for y in range(2018, 2027)] + ["no_2020", "percentile"] + [f"change_offset_{i}" for i in range(1, 5)] + ["change_daily", "within_year"])
 
 
 @pytest.fixture(scope="module")
