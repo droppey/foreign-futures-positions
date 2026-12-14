@@ -36,6 +36,9 @@ def build(net: pd.Series, spot: pd.Series, daily: pd.Series, price: pd.Series, s
         add(f"year_{year}", "穩健性", f"只看 {year} 年", without_p(df))
     add("no_2020", "穩健性", "排除 2020 年", without_p(weekly[weekly.index.year != 2020]))
     add("percentile", "穩健性", "改用過去 250 天的百分位", stats.regress(percentile_250(net), week, HOLD))
+    for k in range(1, HOLD):  # added after seeing that "change" was significant; not part of the registered tests
+        add(f"change_offset_{k}", "事後檢查", f"空單 5 天變化，取樣起點往後 {k} 天",
+            stats.regress(change_5d(level, settlements), week, HOLD, offset=k))
 
     trading = {}
     for rule in backtest.RULES:
