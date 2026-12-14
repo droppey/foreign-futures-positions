@@ -2,13 +2,16 @@
 import pandas as pd
 
 
-def day_opens(rows: list[list[str]]) -> pd.DataFrame:
-    """Opens by day and contract month, without night sessions, spreads and weekly contracts."""
-    keep = [(r[0], r[2].strip(), r[3].strip()) for r in rows if r[17].strip() == "一般"]
-    df = pd.DataFrame([k for k in keep if len(k[1]) == 6 and k[1].isdigit()], columns=["day", "month", "open"])
+OPEN, CLOSE = 3, 6  # columns of the TAIFEX file
+
+
+def day_prices(rows: list[list[str]], field: int = OPEN) -> pd.DataFrame:
+    """Day-session prices by day and contract month, without night sessions, spreads and weekly contracts."""
+    keep = [(r[0], r[2].strip(), r[field].strip()) for r in rows if r[17].strip() == "一般"]
+    df = pd.DataFrame([k for k in keep if len(k[1]) == 6 and k[1].isdigit()], columns=["day", "month", "price"])
     df["day"] = pd.to_datetime(df["day"], format="%Y/%m/%d")
-    df["open"] = pd.to_numeric(df["open"].replace("-", None))
-    return df.pivot(index="day", columns="month", values="open")  # raises on duplicates
+    df["price"] = pd.to_numeric(df["price"].replace("-", None))
+    return df.pivot(index="day", columns="month", values="price")  # raises on duplicates
 
 
 def settlement_days(opens: pd.DataFrame) -> set[pd.Timestamp]:
@@ -30,7 +33,7 @@ def _held(opens: pd.DataFrame, settlements: set[pd.Timestamp]) -> dict[pd.Timest
 def _open(opens: pd.DataFrame, day: pd.Timestamp, month: str) -> float:
     price = opens.at[day, month]
     if not price > 0:
-        raise ValueError(f"no opening price for {month} on {day:%Y-%m-%d}")
+        raise ValueError(f"no price for {month} on {day:%Y-%m-%d}")
     return price
 
 
@@ -39,7 +42,7 @@ def entry_price(opens: pd.DataFrame, settlements: set[pd.Timestamp]) -> pd.Serie
 
 
 def open_to_open(opens: pd.DataFrame, settlements: set[pd.Timestamp]) -> pd.Series:
-    """Return from each day's open to the next day's open, always within one contract."""
+    """Return from each day's price to the next day's, always within one contract. Also works on closes."""
     held, days = _held(opens, settlements), opens.index
     r = {d: _open(opens, n, held[d]) / _open(opens, d, held[d]) - 1 for d, n in zip(days, days[1:])}
     return pd.Series(r).reindex(days)
