@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import typst
 
-from study import export, futures, net, signals
+from study import export, figures, futures, net, signals
 from study.config import DATA_END, DATA_START, PAPER, PDF, PDF_TIMESTAMP, RESULTS_JSON, ROOT
 
 OUT = ROOT / "site" / "data.js"
@@ -61,6 +61,7 @@ def main() -> None:
     clean = export.clean(payload)
     export.write_data_js(clean, OUT)
     export.write_json(clean, RESULTS_JSON)
+    figures.draw_all(clean, PAPER)
     for t in payload["tests"]:
         p = "" if t["p_t"] is None else f"  t 檢定 p={t['p_t']:.3f}  平移 p={t['p_shift']:.3f}  顯著={t['significant']}"
         print(f"{t['role']} {t['label']}：b={t['b']:+.3%} [{t['ci_low']:+.3%}, {t['ci_high']:+.3%}]  n={t['n']}{p}")
