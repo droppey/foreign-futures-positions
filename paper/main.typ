@@ -43,7 +43,8 @@
 #assert(ch-offsets.filter(t => t.p_t < 0.05).len() == 1)
 #assert(T.change_daily.significant and T.change_daily.b > 0 and T.change_daily.b < T.change.b)
 #assert(T.within_year.significant and T.within_year.b > 0 and not T.percentile.significant)
-#assert(years.all(t => t.b > 0) and years-sure.len() == 1 and T.no_2020.b > 0)
+#assert(years.all(t => t.b > 0) and years-sure.len() == 1 and T.no_2020.b > 0 and T.no_2020.ci_low < 0 and T.no_2020.p_t == none)
+#assert(cost("relative", m: 2).annual_return < 0 and cost("follow", m: 2).annual_return < 0)
 #assert(HG.p > 0.05 and HG.buying.mean > HG.selling.mean)
 #assert(cost("relative").annual_return < 0 and cost("follow").annual_return < 0 and cost("long").annual_return > 0)
 #assert(cost("relative", m: 0).annual_return < 0 and cost("follow", m: 0).annual_return < 0)
@@ -118,19 +119,19 @@ Two clues point the other way, and I report both in the results. The five-day ch
 
 Each test regresses the forward return on a signal, return = _a_ + _b_ × signal. The level is measured in 10,000 contracts, so _b_ is the return difference per 10,000 contracts. If more shorts predict lower returns, _b_ is positive. For the main test the sample takes every fifth trading day, so that five-day returns do not overlap, and the standard errors are Newey–West with four lags @newey1987.
 
-The net position moves slowly, and a persistent regressor can make a predictive regression look significant by chance @stambaugh1999. The second test addresses that. It shifts the whole signal series by a random number of days, at least fifty, wrapping the end around to the start, and re-estimates the slope 1,000 times. The shift keeps the signal's persistence but breaks its link with later returns. The shift-test _p_-value is the share of shifted slopes at least as large in absolute value as the actual one. When a control variable is included, only the part of the signal it does not explain is shifted. A result counts as significant only if both _p_-values are below 0.05.
+The net position moves slowly, and a persistent regressor can make a predictive regression look significant by chance @stambaugh1999. The second test addresses that. It shifts the whole signal series by a random number of days, at least fifty, wrapping the end around to the start, and re-estimates the slope 1,000 times. The shift keeps the signal's persistence but breaks its link with later returns. The shift-test _p_-value is one plus the number of shifted slopes at least as large in absolute value as the actual one, divided by 1,001, so it cannot fall below one in a thousand. When a control variable is included, only the part of the signal it does not explain is shifted. A result counts as significant only if both _p_-values are below 0.05.
 
-The design document, committed before any return was computed (commit a7d8da8), names one main test and four secondary or reference tests: the level against the next day's return, the five-day change against the next week, the level controlling for foreigners' net purchases of stocks over the previous five days, and, for reference only, the level against the next twenty days. It also lists the robustness checks: the four other starting days for the weekly sampling, each year separately, the sample without 2020, and the level replaced by its percentile within the past 250 days. The residual shift with a control was added in the commit that wrote the tests, before the results commit, after simulated data showed that shifting the raw signal rejected too often. The design document noted that with about 410 weekly observations, only a correlation near 0.14 would be detected 80 percent of the time.
+The design document, committed before any return was computed (commit a7d8da8), names one main test and four secondary or reference tests: the level against the next day's return, the five-day change against the next week, the level controlling for foreigners' net purchases of stocks over the previous five days, and, for reference only, the level against the next twenty days. It also splits net-short days by whether foreigners bought or sold stocks over the previous five days, to separate hedging from bearish positions. It lists the robustness checks: the four other starting days for the weekly sampling, each year separately, the sample without 2020, and the level replaced by its percentile within the past 250 days. The residual shift with a control was added in the commit that wrote the tests, before the results commit, after simulated data showed that shifting the raw signal rejected too often. The design document noted that with about 410 weekly observations, only a correlation near 0.14 would be detected 80 percent of the time.
 
 Three checks came later and are labelled post hoc throughout. After the change test passed, its four other starting days were run (commit 1ebab77). After an independent reviewer judged that this understated the contrary evidence, two more were added (commit 9ca8a5c): the change test using every day with overlapping returns and ten Newey–West lags, and the level minus its calendar-year mean. The many tests here are exactly the setting in which some pass by chance @simmons2011 @harvey2016.
 
-A trading rule illustrates the main signal. Every fifth day it goes short one big contract if the net position is below its median over the past 250 days, and long otherwise. A second rule shorts whenever foreigners are net short. Both are compared with always holding the contract long. Costs are a transaction tax of two hundred-thousandths of the contract value per side, a fee of 50 NT dollars per side, and one index point of slippage. Each switch of direction and each roll counts as two trades. The backtest is an illustration, not a further test.
+A trading rule illustrates the main signal. Every fifth day it goes short one unit of notional value, without leverage, if the net position is below its median over the past 250 days, and long otherwise. A second rule, also decided every fifth day, shorts whenever foreigners are net short. Both are compared with always holding the contract long. Costs are a transaction tax of two hundred-thousandths of the contract value per side, a fee of 50 NT dollars per side, and one index point of slippage. Each switch of direction and each roll counts as two trades. The backtest is an illustration, not a further test.
 
 = Results
 
 == The main test
 
-The slope is #pc(M.b) per 10,000 contracts (95 percent interval #ci(M); #ps(M); #M.n weeks). The sign matches the popular reading, but the effect is small next to a weekly return that often moves by several percent, and neither test comes close to rejecting. The same holds for the next day, the next twenty days, with spot flows as a control, with the percentile instead of the level, without 2020, and on each of the four other starting days (@tab-tests). Year by year, the slope is positive in all #nw(years.len()) years, but its interval excludes zero only in #years-sure.map(t => t.id.slice(5)).join(", ").
+The slope is #pc(M.b) per 10,000 contracts (95 percent interval #ci(M); #ps(M); #M.n weeks). The sign matches the popular reading, but the effect is small next to a weekly return that often moves by several percent, and neither test comes close to rejecting. The same holds for the next day, the next twenty days, with spot flows as a control, with the percentile instead of the level, and on each of the four other starting days; without 2020, where no _p_-value is computed, the interval still includes zero (@tab-tests). Year by year, the slope is positive in all #nw(years.len()) years, but its interval excludes zero only in #years-sure.map(t => t.id.slice(5)).join(", ").
 
 #let trow(t, name) = (name, spc(t.b), [#spc(t.ci_low), #spc(t.ci_high)], pv(t.p_t), pv(t.p_shift), str(t.n))
 #figure(
@@ -153,7 +154,7 @@ The slope is #pc(M.b) per 10,000 contracts (95 percent interval #ci(M); #ps(M); 
     ..trow(T.change_daily, "5-day change, every day (overlapping)"), ..trow(T.within_year, "Level minus its year's mean"),
     rule(0.8pt),
   )
-  #note[Slopes are returns per 10,000 big-contract equivalents, except the percentile row (per unit of percentile rank). Without 2020, the shift test is not run. Newey–West standard errors with four lags, ten for the overlapping daily row. Significant means both _p_-values below 0.05.]],
+  #note[Slopes are returns per 10,000 big-contract equivalents, except the percentile row (per unit of percentile rank). For the sample without 2020, neither _p_-value is computed. Newey–West standard errors with four lags, ten for the overlapping daily row. Significant means both _p_-values below 0.05.]],
   caption: [Every predictive regression.],
 ) <tab-tests>
 
@@ -167,12 +168,12 @@ The level minus its own year's mean also passes: #pc(T.within_year.b) per 10,000
 
 #figure(
   image("fig2_tests.svg", width: 100%),
-  caption: [Slope and 95 percent interval for every weekly test measured per 10,000 contracts. Circles were specified in advance; squares, marked \*, are post hoc checks.],
+  caption: [Slope and 95 percent interval for every test of the next week's return measured per 10,000 contracts, including the overlapping daily version of the change test. Circles were specified in advance; squares, marked \*, are post hoc checks.],
 ) <fig-tests>
 
 == Trading on the level
 
-Trading on the level lost money (@fig-backtest). The rule that shorts when foreigners are unusually short was short #pc(B.relative.short_share, d: 0) of the time and returned #pc(cost("relative").annual_return, d: 1) a year after costs, with a maximum drawdown of #pc(cost("relative").max_drawdown, d: 0). Shorting whenever foreigners were net short returned #pc(cost("follow").annual_return, d: 1). Holding the contract long returned #pc(cost("long").annual_return, d: 1). Costs are not the reason: before costs the two short rules return #pc(cost("relative", m: 0).annual_return, d: 1) and #pc(cost("follow", m: 0).annual_return, d: 1). In a market that rose this much, any rule that is often short loses, so the backtest mostly measures the cost of being short, not the signal's information.
+Trading on the level lost money (@fig-backtest). The rule that shorts when foreigners are unusually short was short #pc(B.relative.short_share, d: 0) of the time and returned #pc(cost("relative").annual_return, d: 1) a year after costs, with a maximum drawdown of #pc(cost("relative").max_drawdown, d: 0). Shorting whenever foreigners were net short returned #pc(cost("follow").annual_return, d: 1). Holding the contract long returned #pc(cost("long").annual_return, d: 1). Costs are not the reason: before costs the two short rules return #pc(cost("relative", m: 0).annual_return, d: 1) and #pc(cost("follow", m: 0).annual_return, d: 1), and at double costs, the check fixed in advance, #pc(cost("relative", m: 2).annual_return, d: 1) and #pc(cost("follow", m: 2).annual_return, d: 1). In a market that rose this much, any rule that is often short loses, so the backtest mostly measures the cost of being short, not the signal's information.
 
 #figure(
   image("fig3_backtest.svg", width: 100%),
@@ -181,7 +182,7 @@ Trading on the level lost money (@fig-backtest). The rule that shorts when forei
 
 = Limitations
 
-The sample covers eight and a half years, most of them rising. Positions before December 2023 come only from FinMind; a sample of days was checked against archived exchange pages, and before April 2019 there is no second source. "Foreign investors" add up many institutions that hedge, arbitrage or speculate, and the total cannot separate them. Positions held offshore, such as on the Singapore exchange, are not seen. The publication time after 3 p.m. comes from brokers' accounts rather than an exchange document; entering at the next open leaves a margin. Many tests were run, and the two that pass among the later checks are the kind of result that multiple testing produces @harvey2016; among the many predictors of the equity premium that looked good in sample, most failed later @welch2008.
+The sample covers eight and a half years, most of them rising. Positions before December 2023 come only from FinMind; a sample of days was checked against archived exchange pages, and before April 2019 there is no second source. "Foreign investors" add up many institutions that hedge, arbitrage or speculate, and the total cannot separate them. Positions held offshore, such as on the Singapore exchange, are not seen. The publication time after 3 p.m. was reported by futures brokers, not found in an exchange document; entering at the next open leaves a margin. Many tests were run, and the two that pass among the later checks are the kind of result that multiple testing produces @harvey2016; among the many predictors of the equity premium that looked good in sample, most failed later @welch2008.
 
 = Conclusion
 
