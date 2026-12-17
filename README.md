@@ -46,13 +46,23 @@
 - 期交所的年度檔每列比表頭多一欄，直接用 pandas 讀會錯位。
 - 加權指數 9:00 的開盤值多半還沒反映隔夜漲跌，不適合拿來算報酬。
 
+## 論文
+
+英文 working paper：[`site/foreign-futures-positions.pdf`](site/foreign-futures-positions.pdf)（[線上版](https://droppey.github.io/foreign-futures-positions/foreign-futures-positions.pdf)）。內容和網站是同一份結果，另外加上文獻、方法細節，以及事先定好和事後才加的檢查各自的 commit。
+
+論文裡的數字全部從 `results/results.json` 讀進來（`run.py` 寫網站資料時同時寫出這份檔案），結論句旁邊有檢查，結果改變時編譯會失敗。只重編 PDF：
+
+```bash
+uv run python run.py paper
+```
+
 ## 怎麼跑
 
 需要 [uv](https://docs.astral.sh/uv/)。
 
 ```bash
 uv sync                              # 安裝套件
-uv run python run.py                 # 抓資料、檢查、算結果，寫出 site/data.js
+uv run python run.py                 # 抓資料、檢查、算結果，寫出 site/data.js、results/results.json、論文的圖和 PDF
 uv run python run.py --check-only    # 只做資料檢查
 uv run pytest                        # 不連網的測試
 uv run pytest -m live                # 連網對帳：抽樣比對 FinMind 和期交所的部位
@@ -64,5 +74,7 @@ uv run pytest -m live                # 連網對帳：抽樣比對 FinMind 和�
 
 - `study/`：下載與快取、部位訊號、期貨報酬、檢定、回測、輸出
 - `run.py`：跑完整個研究
+- `paper/`：論文原稿（Typst）、參考文獻和圖；PDF 輸出到 `site/`
+- `results/results.json`：論文讀的結果
 - `site/`：結果網站，單一 HTML 加手寫 SVG 圖表，不連外部資源
 - `tests/`：測試

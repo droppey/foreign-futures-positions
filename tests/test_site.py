@@ -64,3 +64,8 @@ def test_prose_about_single_years_and_groups_holds():
     net = dict(zip(DATA["series"]["date"], DATA["series"]["net"]))
     last = {d[:4]: v for d, v in zip(DATA["series"]["date"], DATA["series"]["taiex"])}
     assert min(net, key=net.get).startswith("2026") and last["2026"] > last["2025"]
+
+
+def test_site_links_paper():
+    assert 'href="foreign-futures-positions.pdf"' in HTML
+    assert (ROOT / "site" / "foreign-futures-positions.pdf").stat().st_size > 50_000
