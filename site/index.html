@@ -300,11 +300,11 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
       <div class="table-scroll" id="ttests"></div>
       <p class="source">資料來源同圖 1。負的表示空單越多、報酬越低，也就是流行的說法。括號是 95% 信賴區間。「百分位」那列的單位不同，是空單從過去 250 天最少變成最多的差別。逐年的樣本少，只列區間，不做檢定；排除 2020 年那列照原本的計畫，也只列區間。</p>
     </figure>
-    <h3 id="by-year">分年看，方向為什麼都一樣</h3>
+    <h3 id="by-year">分年看，方向都一樣</h3>
     <p id="s-year"></p>
     <p id="s-year2"></p>
     <p>全部合在一起看不出來，是因為部位在不同年份的高低差很多。例如 2026 年空單最多，期末指數還是比前一年高。空單的絕對數量，反映的多半是哪一年，而不是外資那週的看法。</p>
-    <p>這個關係沒辦法直接拿來交易：一年的平均要到年底才知道。只用當時看得到的資料，也就是過去 250 天的百分位，結果就不顯著。它是看到結果後才加的檢查，要用新的資料才能確認。</p>
+    <p>這一版之前，這裡用的是「扣掉當年平均」，兩種檢定都通過。但一年的平均要到年底才知道，等於偷看了之後的資料，平移檢定對它也不準，所以撤掉了。改成只用當時看得到的過去 250 天平均之後，就不顯著；事先定好的過去 250 天百分位也不顯著。</p>
     <h3 id="change">「變化量」通過了檢定，為什麼不當成結論</h3>
     <p id="s-change"></p>
     <p>研究每 5 天取一筆資料，從哪一天開始取，照理不該影響結論。看到結果後，我把起點往後挪 1 到 4 天重算，四種都沒有同時通過兩種檢定，但方向都一樣。</p>
@@ -335,7 +335,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
       <dt>迴歸的 t 檢定</dt>
       <dd>看空單和之後報酬的關係離 0 夠不夠遠，標準誤用 Newey-West 修正。p 值的意思是：如果其實沒有關係，單靠運氣得到這麼極端的結果，機率有多大。</dd>
       <dt>平移檢定</dt>
-      <dd>把整段訊號往後錯開一個隨機的天數，讓它跟報酬對不上，重算 1,000 次，看有多常得到一樣極端的結果。空單水位變得很慢，一般檢定容易誤判，錯開的做法會保留這個特性。</dd>
+      <dd>把整段訊號往後錯開一個隨機的天數，讓它跟報酬對不上，重算 1,000 次，看有多常得到一樣極端的結果。空單水位變得很慢，一般檢定容易誤判，錯開的做法會保留這個特性。但它處理不了另一個問題：如果報酬的意外和空單的意外會一起動，樣本少時斜率本身就會偏向一邊（Stambaugh 偏誤）。這部分另外用公式估，見「分年看」。</dd>
       <dt>能測到多小的效果</dt>
       <dd>一週一筆大約只有 410 筆，相關係數要到 0.14 左右，才有八成機會測出來。所以「看不出」的意思是沒有找到夠明顯的關係，不能證明完全沒有關係。</dd>
     </dl>
@@ -344,6 +344,13 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
     <ul>
       <li>控制現貨買賣超的那項檢定：用模擬資料測，原本的平移方式誤判率偏高，改成先扣掉跟現貨有關的部分再平移。</li>
       <li>資料檢查：原本比對期貨和加權指數的開盤價，但加權指數 9:00 的開盤值多半還沒反映隔夜漲跌，改成比收盤價，相關係數 0.98。</li>
+    </ul>
+
+    <h3>發布之後改過的地方</h3>
+    <ul>
+      <li>外部檢查指出「扣掉當年平均」用到了之後的資料，撤掉，改成扣掉過去 250 天平均。原本通過兩種檢定，改了之後不顯著。</li>
+      <li>所有檢定都在主要檢定的同一批日子取樣。百分位和控制現貨那兩項，原本從它們有資料的第一天開始數，取到的是另一批日子。改了之後，圖 3 兩組的高低對調了，兩次都不顯著。</li>
+      <li>回測的做空天數比例，只算實際持有部位的日子。</li>
     </ul>
 
     <h3>資料</h3>
@@ -490,7 +497,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
   function timeline(host, cfg) {
     host.textContent = "";
     var W = Math.max(280, host.clientWidth), wide = W >= 520, n = cfg.dates.length;
-    var m = { l: 44, r: cfg.ends ? (wide ? 150 : 46) : 12 }, pw = W - m.l - m.r, TOP = 26, GAP = 16, y0 = 0;
+    var m = { l: 52, r: cfg.ends ? (wide ? 190 : 46) : 12 }, pw = W - m.l - m.r, TOP = 26, GAP = 16, y0 = 0;
     function X(i) { return m.l + i * pw / (n - 1); }
     var H = cfg.panels.reduce(function (a, p) { return a + TOP + p.height + GAP; }, 0) + 14;
     var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0", "aria-label": cfg.label }, host);
@@ -508,8 +515,13 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
       var all = [].concat.apply([], p.series.map(function (s) { return s.values; }));
       var lo0 = Math.min.apply(null, all), hi0 = Math.max.apply(null, all);
       if (p.zero) { lo0 = Math.min(0, lo0); hi0 = Math.max(0, hi0); }
-      var ts = ticks(lo0, hi0, 4), lo = ts[0], hi = ts[ts.length - 1], top = y0 + TOP;
-      var Y = function (v) { return top + (hi - v) / (hi - lo) * p.height; };
+      var ts = ticks(lo0, hi0, 4), lo = ts[0], hi = ts[ts.length - 1], top = y0 + TOP, f = function (v) { return v; };
+      if (p.log) {  // doublings, so 1 (break-even) is always a gridline and small values are not squashed
+        f = Math.log;
+        ts = [0.25, 0.5, 1, 2, 4, 8, 16].filter(function (t) { return t >= lo0 / 1.5 && t <= hi0 * 1.5; });
+        lo = Math.min(f(lo0), f(ts[0])); hi = Math.max(f(hi0), f(ts[ts.length - 1]));
+      }
+      var Y = function (v) { return top + (hi - f(v)) / (hi - lo) * p.height; };
       stext(svg, 0, y0 + 14, p.title, "day0-label");
       marks.forEach(function (i) { sv("line", { x1: X(i), x2: X(i), y1: top, y2: top + p.height, "class": "grid" }, svg); });
       ts.forEach(function (t) {
@@ -591,21 +603,21 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
   table($("t2"), ["年", "平均淨部位", "最低淨部位", "加權指數（期末）"], yearly.map(function (r) {
     return { cells: [r.y, lots(r.avg), lots(r.min), num(r.end, 0)] };
   }));
-  $("s2").textContent = "外資在 " + num(S.meta.n_days, 0) + " 個交易日裡，有 " + num(S.meta.n_short_days, 0) + " 天是淨空單。2018 到 2020 年平均是淨多單，2024 年以後每年平均都是淨空單，同一段時間指數卻從 " + num(yearly[5].end, 0) + " 點漲到 " + num(yearly[8].end, 0) + " 點。";
+  $("s2").textContent = "外資在 " + num(S.meta.n_days, 0) + " 個交易日裡，有 " + num(S.meta.n_short_days, 0) + " 天是淨空單。2018 到 2020 年平均是淨多單，2024 年以後每年平均都是淨空單，同一段時間指數卻從 " + num(yearly[years.indexOf("2023")].end, 0) + " 點漲到 " + num(yearly[yearly.length - 1].end, 0) + " 點。";
 
   // ---------- figure 3 ----------
   var hd = S.hedge, g3 = [["同時買現貨", "比較像避險", hd.buying], ["同時賣現貨", "比較像看空", hd.selling]].map(function (r) {
     return { name: r[0], sub: r[1], mean: r[2].mean, ci_low: r[2].ci_low, ci_high: r[2].ci_high, n: r[2].n };
   });
   ciTable($("t3"), g3);
-  $("s3").textContent = "同時賣現貨的那組，之後一週平均 " + pct(hd.selling.mean) + "，比同時買現貨的 " + pct(hd.buying.mean) + " 低，方向符合「看空」的解釋，但差距不顯著（p = " + pval(hd.p) + "）。";
+  $("s3").textContent = "同時賣現貨的那組，之後一週平均 " + pct(hd.selling.mean) + "，同時買現貨的是 " + pct(hd.buying.mean) + (hd.selling.mean < hd.buying.mean ? "。賣現貨那組比較低，方向符合「看空」的解釋，但差距不顯著" : "。賣現貨那組沒有比較低，不支持「看空」的解釋；差距也不顯著") + "（p = " + pval(hd.p) + "）。";
 
   // ---------- figure 4 and table 1 ----------
   var B = S.backtest, RULE = [["long", "一直做多", "market"], ["relative", "空單比平常多就做空", "a"], ["follow", "外資淨空就做空", "b"]];
   function fig4() {
     timeline($("c4"), {
       dates: B.long.dates, ends: true, label: "三種做法的累積淨值。期末：" + RULE.map(function (r) { return r[1] + " " + num(B[r[0]].equity[B[r[0]].equity.length - 1], 2) + " 元"; }).join("，") + "。",
-      panels: [{ title: "一開始投入 1 元", height: 240, zero: true, base: 1, tick: function (v) { return num(v, 0); },
+      panels: [{ title: "一開始投入 1 元（對數刻度）", height: 240, log: true, base: 1, tick: function (v) { return num(v, v < 1 ? 2 : 0); },
         series: RULE.map(function (r) { return { name: r[1], values: B[r[0]].equity, cls: "s-" + r[2], dot: "d-" + r[2], key: "k-" + r[2], fmt: function (v) { return num(v, 2); } }; }) }]
     });
   }
@@ -636,7 +648,8 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
   var off = [1, 2, 3, 4].map(function (k) { return -T["change_offset_" + k].b; });
   $("s-change").textContent = "外資空單在 5 天內每多 1 萬口，之後一週的報酬平均差 " + pct(-T.change.b) + "，通過了兩種檢定（p 值是 " + pval(T.change.p_t) + " 和 " + pval(T.change.p_shift) + "）。但這個大小不穩定。";
   $("s-change2").textContent = "換起點後，報酬差只剩 " + pct(Math.max.apply(null, off)) + " 到 " + pct(Math.min.apply(null, off)) + "。往後 4 天那次通過了 t 檢定（p = " + pval(T.change_offset_4.p_t) + "），但平移檢定沒過（p = " + pval(T.change_offset_4.p_shift) + "）。如果每天都取一筆、把五種起點合起來算，報酬差是 " + pct(-T.change_daily.b) + "，兩種檢定都通過（p = " + pval(T.change_daily.p_t) + " 和 " + pval(T.change_daily.p_shift) + "）。";
-  $("s-year2").textContent = "九年都同方向，不太像巧合。把每年的平均水位扣掉再合起來看，空單每多 1 萬口，之後一週報酬平均差 " + pct(-T.within_year.b) + "，兩種檢定都通過（p 值是 " + pval(T.within_year.p_t) + " 和 " + pval(T.within_year.p_shift) + "）。也就是說，在同一年裡，空單比當年平均多的時候，之後一週確實偏弱。";
+  var avg = function (k) { return yr.reduce(function (a, t) { return a + t[k]; }, 0) / yr.length; };
+  $("s-year2").textContent = "一年不到 50 筆，樣本這麼少時，Stambaugh 偏誤可能讓每一年的斜率都偏向同一邊。用他的公式估，偏誤平均是 " + num(avg("bias") * 100, 3) + "%，各年斜率平均是 " + num(avg("b") * 100, 2) + "%" + (avg("bias") < 0 ? "，偏誤小而且方向相反，解釋不了各年同方向。" : "，解釋不了多少。") + "那麼，把空單跟過去比，而不是看絕對數量呢？扣掉過去 250 天的平均後，空單每多 1 萬口，之後一週報酬平均差 " + pct(-T.vs_past.b) + "，沒有通過（p 值是 " + pval(T.vs_past.p_t) + " 和 " + pval(T.vs_past.p_shift) + "）。";
 
   function draw() { dots($("c1"), g1, "五組的平均報酬和信賴區間，數字在下面的表。"); fig2(); dots($("c3"), g3, "兩組的平均報酬和信賴區間，數字在下面的表。"); fig4(); }
   draw();

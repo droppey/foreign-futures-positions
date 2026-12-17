@@ -8,7 +8,7 @@ import run
 from study import export
 
 IDS = (["main", "next_day", "change", "with_spot", "month"] + [f"offset_{i}" for i in range(1, 5)]
-       + [f"year_{y}" for y in range(2018, 2027)] + ["no_2020", "percentile"] + [f"change_offset_{i}" for i in range(1, 5)] + ["change_daily", "within_year"])
+       + [f"year_{y}" for y in range(2018, 2027)] + ["no_2020", "percentile"] + [f"change_offset_{i}" for i in range(1, 5)] + ["change_daily", "vs_past"])
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +36,7 @@ def test_data_js_is_valid_json_without_nan(payload, tmp_path):
     text = (tmp_path / "data.js").read_text(encoding="utf-8")
     data = json.loads(text.removeprefix("window.STUDY = ").removesuffix(";\n"))
     assert "NaN" not in text and data["tests"][0]["b"] != 0
-    assert set(data) == {"meta", "tests", "groups", "hedge", "series", "backtest"}
+    assert set(data) == {"meta", "tests", "stambaugh", "groups", "hedge", "series", "backtest"}
 
 
 def test_checks_stop_on_bad_data():

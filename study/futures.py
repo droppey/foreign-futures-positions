@@ -16,7 +16,9 @@ def day_prices(rows: list[list[str]], field: int = OPEN) -> pd.DataFrame:
 
 def settlement_days(opens: pd.DataFrame) -> set[pd.Timestamp]:
     """The last day each contract traded, read from the data because holidays move it."""
-    last = {opens[m].last_valid_index() for m in opens.columns}
+    # Only months that have started: a far month with no open on the data's last day is not a settlement.
+    started = [m for m in opens.columns if m <= f"{opens.index[-1]:%Y%m}"]
+    last = {opens[m].last_valid_index() for m in started}
     return last - {opens.index[-1], None}
 
 

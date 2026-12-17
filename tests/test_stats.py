@@ -18,8 +18,22 @@ def ar1(rng, n, rho=.98):
 
 def test_sampling_does_not_overlap():
     s = series(range(20))
-    s.iloc[[0, 19]] = np.nan  # trimmed first, so position 0 is the value 1
-    assert st.sample(pd.DataFrame({"s": s}), step=5, offset=2).s.tolist() == [3, 8, 13, 18]
+    s.iloc[[0, 19]] = np.nan  # a warm-up gap at the start does not move the grid: still days 2, 7, 12, 17
+    assert st.sample(pd.DataFrame({"s": s}), step=5, offset=2).s.tolist() == [2, 7, 12, 17]
+    s.iloc[:3] = np.nan
+    assert st.sample(pd.DataFrame({"s": s}), step=5).s.tolist() == [5, 10, 15]
+
+
+def test_stambaugh_bias_has_the_textbook_sign():
+    """Return shocks that move against the regressor's shocks bias the slope upward (Stambaugh 1999)."""
+    rng = np.random.default_rng(6)
+    e = rng.normal(size=(2, 200))
+    x = np.zeros(200)
+    for i in range(1, 200):
+        x[i] = .9 * x[i - 1] + e[0, i]
+    y = np.r_[-e[0, 1:], 0]  # y_t is the return over the next period, whose shock is minus x's next shock
+    r = st.stambaugh_bias(pd.DataFrame({"x": x, "y": y}))
+    assert r["corr"] < -.9 and r["bias"] > 0 and .8 < r["rho"] < 1
 
 
 def test_gap_inside_raises():

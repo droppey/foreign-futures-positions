@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from study import backtest, stats
-from study.config import DATA_END, DATA_START, HOLD
+from study.config import DATA_END, DATA_START, HOLD, LOOKBACK
 from study.futures import forward_return
 from study.signals import change_5d, percentile_250
 
@@ -33,7 +33,7 @@ def build(net: pd.Series, spot: pd.Series, daily: pd.Series, price: pd.Series, s
         return {k: v for k, v in stats.ols(df).items() if k != "p_t"}
 
     for year, df in weekly.groupby(weekly.index.year):
-        add(f"year_{year}", "穩健性", f"只看 {year} 年", without_p(df))
+        add(f"year_{year}", "穩健性", f"只看 {year} 年", without_p(df) | {"bias": stats.stambaugh_bias(df)["bias"]})
     add("no_2020", "穩健性", "排除 2020 年", without_p(weekly[weekly.index.year != 2020]))
     add("percentile", "穩健性", "改用過去 250 天的百分位", stats.regress(percentile_250(net), week, HOLD))
     for k in range(1, HOLD):  # added after seeing that "change" was significant; not part of the registered tests
@@ -42,21 +42,23 @@ def build(net: pd.Series, spot: pd.Series, daily: pd.Series, price: pd.Series, s
     # Every start at once: the five-day returns overlap, so the standard errors need more lags.
     add("change_daily", "事後檢查", "空單 5 天變化，每天取一筆（期間重疊）",
         stats.regress(change_5d(level, settlements), week, 1, lags=2 * HOLD))
-    # A year's average is only known once the year is over, so this describes the past and cannot be traded.
-    add("within_year", "事後檢查", "空單水位，扣掉當年平均",
-        stats.regress(level - level.groupby(level.index.year).transform("mean"), week, HOLD))
+    # Only the past 250 days: an earlier version subtracted the calendar year's mean, which uses later days.
+    add("vs_past", "事後檢查", "空單水位，扣掉過去 250 天平均",
+        stats.regress(level - level.rolling(LOOKBACK).mean(), week, HOLD))
 
     trading = {}
     for rule in backtest.RULES:
         pos = backtest.positions(net, rule)
         runs = {m: backtest.run(pos, daily, price, settlements, m) for m in (0, 1, 2)}
         equity = runs[1]["equity"]
+        held = pos[pos.index.intersection(daily.dropna().index)]  # the days the backtest actually holds
         trading[rule] = {"dates": [f"{d:%Y-%m-%d}" for d in equity.index], "equity": equity.tolist(),
-                         "short_share": float((pos < 0).mean()),
+                         "short_share": float((held < 0).mean()),
                          "costs": {str(m): {k: v for k, v in r.items() if k != "equity"} for m, r in runs.items()}}
     return {
         "meta": {"start": DATA_START, "end": DATA_END, "n_days": len(net), "n_short_days": int((net < 0).sum())},
         "tests": tests,
+        "stambaugh": stats.stambaugh_bias(weekly),
         "groups": stats.groups(net, week, HOLD),
         "hedge": stats.hedge_split(net, spot, week, HOLD),
         "series": {"date": [f"{d:%Y-%m-%d}" for d in net.index], "net": net.round().tolist(), "taiex": taiex.tolist()},

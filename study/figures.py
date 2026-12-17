@@ -40,9 +40,9 @@ FOREST = {
     "change": "5-day change (secondary)",
     "change_offset_1": "5-day change, start +1 day", "change_offset_2": "5-day change, start +2 days",
     "change_offset_3": "5-day change, start +3 days", "change_offset_4": "5-day change, start +4 days",
-    "change_daily": "5-day change, every day (overlapping)", "within_year": "Level minus its year's mean",
+    "change_daily": "5-day change, every day (overlapping)", "vs_past": "Level minus its past 250-day mean",
 }
-POST_HOC = {"change_offset_1", "change_offset_2", "change_offset_3", "change_offset_4", "change_daily", "within_year"}
+POST_HOC = {"change_offset_1", "change_offset_2", "change_offset_3", "change_offset_4", "change_daily", "vs_past"}
 RULES = (("long", "Always long", INK, "-"), ("relative", "Short when shorts exceed their 250-day median", BLUE, "-"),
          ("follow", "Short when foreigners are net short", ORANGE, DASH))
 
