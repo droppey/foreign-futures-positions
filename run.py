@@ -1,10 +1,15 @@
-"""Run the whole study: downloads → signals → returns → checks → tests → site/data.js."""
+"""Run the whole study: downloads → signals → returns → checks → tests → site/data.js → paper.
+
+`run.py --check-only` stops after the checks; `run.py paper` only compiles the PDF.
+"""
 import sys
+from pathlib import Path
 
 import pandas as pd
+import typst
 
 from study import export, futures, net, signals
-from study.config import DATA_END, DATA_START, ROOT
+from study.config import DATA_END, DATA_START, PAPER, PDF, PDF_TIMESTAMP, RESULTS_JSON, ROOT
 
 OUT = ROOT / "site" / "data.js"
 MIN_CORRELATION = .95
@@ -53,12 +58,24 @@ def main() -> None:
     if "--check-only" in sys.argv:
         return
     payload = export.build(**data, taiex=taiex.close)
-    export.write_data_js(export.clean(payload), OUT)
+    clean = export.clean(payload)
+    export.write_data_js(clean, OUT)
+    export.write_json(clean, RESULTS_JSON)
     for t in payload["tests"]:
         p = "" if t["p_t"] is None else f"  t 檢定 p={t['p_t']:.3f}  平移 p={t['p_shift']:.3f}  顯著={t['significant']}"
         print(f"{t['role']} {t['label']}：b={t['b']:+.3%} [{t['ci_low']:+.3%}, {t['ci_high']:+.3%}]  n={t['n']}{p}")
     print(f"wrote {OUT.relative_to(ROOT).as_posix()}")
 
 
+def paper(output: Path = PDF) -> None:
+    # Typst's bundled fonts only and a fixed timestamp, so the same results give the same PDF bytes anywhere.
+    typst.compile(str(PAPER / "main.typ"), output=str(output), root=str(ROOT),
+                  timestamp=PDF_TIMESTAMP, ignore_system_fonts=True)
+    print(f"wrote {output.relative_to(ROOT).as_posix() if output.is_relative_to(ROOT) else output}")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] != ["paper"]:
+        main()
+    if sys.argv[1:] in ([], ["paper"]):  # --check-only stops before the paper
+        paper()

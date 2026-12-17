@@ -82,3 +82,9 @@ def write_data_js(payload: dict, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     body = json.dumps(payload, ensure_ascii=False, allow_nan=False)
     path.write_text(f"window.STUDY = {body};\n", encoding="utf-8", newline="\n")
+
+
+def write_json(payload: dict, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=1)
+    path.write_bytes((body + "\n").encode("utf-8"))

@@ -18,3 +18,8 @@ TAX = 0.00002       # futures transaction tax, per side
 FEE = 50            # NTD per contract per side
 SLIPPAGE = 200      # NTD, one index point
 MULTIPLIER = 200    # NTD per index point of the big contract
+
+PAPER = ROOT / "paper"
+RESULTS_JSON = ROOT / "results" / "results.json"
+PDF = ROOT / "site" / "foreign-futures-positions.pdf"
+PDF_TIMESTAMP = 1797465600    # 2026-12-17 00:00 UTC, so the PDF bytes do not change between runs
