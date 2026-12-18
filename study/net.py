@@ -7,6 +7,7 @@ import json
 import os
 import ssl
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -33,7 +34,7 @@ def _download(url: str, form: dict | None = None) -> bytes:
         try:
             with urllib.request.urlopen(req, timeout=120, context=ssl_context()) as r:
                 return r.read()
-        except (http.client.IncompleteRead, ConnectionError, TimeoutError):
+        except (http.client.IncompleteRead, ConnectionError, TimeoutError, urllib.error.URLError):
             if attempt == 2:
                 raise
 

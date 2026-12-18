@@ -103,7 +103,7 @@ h3 { font-size: 1.125rem; line-height: 1.5; margin: 2.5rem 0 0.5rem; }
 .legend { display: flex; flex-wrap: wrap; gap: 0.1rem 1.25rem; margin: 0.35rem 0 0.25rem; padding: 0; list-style: none; font-size: 0.875rem; color: var(--ink-2); }
 .key { display: inline-block; width: 1rem; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 0.45em; position: relative; top: -1px; }
 .k-a { background: var(--a); }
-.k-b { background: var(--b); }
+.k-b { background: repeating-linear-gradient(to right, var(--b) 0 6px, transparent 6px 10px); }
 .k-market { background: var(--ink); }
 .source { font-size: 0.8125rem; line-height: 1.6; color: var(--ink-3); border-top: 1px solid var(--rule); padding-top: 0.45rem; margin: 0.4rem 0 0.9rem; }
 .summary { margin: 0 0 0.75rem; }
@@ -125,7 +125,7 @@ h3 { font-size: 1.125rem; line-height: 1.5; margin: 2.5rem 0 0.5rem; }
 .day0-label { fill: var(--ink-2); font-size: 12px; }
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .s-a { stroke: var(--a); }
-.s-b { stroke: var(--b); }
+.s-b { stroke: var(--b); stroke-dasharray: 6 4; }
 .s-market { stroke: var(--ink); }
 .dot { stroke: var(--paper); stroke-width: 2; }
 .d-a { fill: var(--a); }
@@ -201,7 +201,6 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
 .pick select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tip[hidden] { display: none; }
 @media (max-width: 560px) {
-  #ttests th:nth-child(5), #ttests td:nth-child(5) { display: none; }
   #ttests td .p { white-space: normal; }
   #ttests thead th:nth-child(2) { min-width: 4.6rem; }
   #ttests td:last-child { white-space: nowrap; }
@@ -228,7 +227,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
       <li><a href="#fig2">圖 2 部位和大盤</a></li>
       <li><a href="#fig3">圖 3 避險或看空</a></li>
       <li><a href="#fig4">圖 4 照訊號交易</a></li>
-      <li><a href="#table1">表 2 所有檢定</a></li>
+      <li><a href="#table2">表 2 所有檢定</a></li>
       <li><a href="#method">方法、資料與限制</a></li>
     </ul>
   </nav>
@@ -292,8 +291,8 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
     <p id="s-2022"></p>
   </section>
 
-  <section aria-labelledby="table1">
-    <h2 id="table1">所有檢定，包括不顯著的</h2>
+  <section aria-labelledby="table2">
+    <h2 id="table2">所有檢定，包括不顯著的</h2>
     <p>檢定和規則在看到結果之前就寫定了。兩種檢定的 p 值都小於 0.05，才算顯著。</p>
     <figure class="exhibit">
       <figcaption class="exhibit-head"><span class="exhibit-title"><span class="exhibit-no">表 2</span>空單每多 1 萬口，之後的報酬平均差多少</span><span class="unit">單位：%</span></figcaption>
@@ -357,7 +356,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
     <ul>
       <li>外資期貨部位、外資現貨買賣超、加權指數：<a href="https://finmindtrade.com/" rel="noopener">FinMind</a>。</li>
       <li>台指期每日行情：<a href="https://www.taifex.com.tw/cht/3/futDailyMarketView" rel="noopener">臺灣期貨交易所</a>。</li>
-      <li>對帳：期貨部位最近三年跟期交所逐日一致；更早的抽 11 天，只核對了台指期，跟網路時光機存的期交所頁面一致。</li>
+      <li>對帳：期貨部位最近三年跟期交所抽樣核對一致；更早的抽 11 天，只核對了台指期，跟網路時光機存的期交所頁面一致。</li>
     </ul>
 
     <h3>限制</h3>
@@ -420,7 +419,13 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
   }
   function table(host, head, rows) {
     var t = h("table", "stat"), tr = h("tr"), thead = h("thead"), body = h("tbody");
-    head.forEach(function (c) { var th = h("th", null, c); th.scope = "col"; tr.appendChild(th); });
+    head.forEach(function (c) {
+      var th = h("th");
+      th.scope = "col";
+      if (Array.isArray(c)) { th.appendChild(document.createTextNode(c[0])); th.appendChild(h("span", "sub", c[1])); }
+      else th.textContent = c;
+      tr.appendChild(th);
+    });
     thead.appendChild(tr); t.appendChild(thead);
     rows.forEach(function (r) {
       var row = h("tr", r.group ? "group" : null);
@@ -472,12 +477,18 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
                    Math.max.apply(null, rows.map(function (r) { return r.ci_high; })), wide ? 6 : 4);
     var lo = ts[0], hi = ts[ts.length - 1];
     function X(v) { return m.l + (v - lo) / (hi - lo) * pw; }
-    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": label }, host);
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", tabindex: "0", "aria-label": label }, host);
     ts.forEach(function (t) {
       sv("line", { x1: X(t), x2: X(t), y1: m.t, y2: H - m.b, "class": Math.abs(t) < 1e-12 ? "day0" : "grid" }, svg);
       stext(svg, X(t), H - 8, num(t * 100, 1, true), "tick", "middle");
     });
-    var tip = tooltip(host);
+    var tip = tooltip(host), at = 0;
+    function show(i) {
+      at = Math.max(0, Math.min(rows.length - 1, i));
+      var r = rows[at], y = m.t + RH * (at + .5);
+      tip.show(X(r.mean), y + 12, r.name, [{ value: pct(r.mean), name: "平均" },
+        { value: pct(r.ci_low), name: "區間下限" }, { value: pct(r.ci_high), name: "區間上限" }, { value: r.n, name: "筆" }]);
+    }
     rows.forEach(function (r, i) {
       var y = m.t + RH * (i + .5);
       stext(svg, 0, y - 2, r.name, "end-name"); stext(svg, 0, y + 14, r.sub, "tick");
@@ -485,11 +496,19 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
       sv("circle", { cx: X(r.mean), cy: y, r: 6, "class": "dot d-a" }, svg);
       stext(svg, W, y + 4, pct(r.mean), "end-val", "end");
       var hit = sv("rect", { x: 0, y: y - RH / 2, width: W, height: RH, "class": "hit" }, svg);
-      hit.addEventListener("pointermove", function () {
-        tip.show(X(r.mean), y + 12, r.name, [{ value: pct(r.mean), name: "平均" },
-          { value: pct(r.ci_low), name: "區間下限" }, { value: pct(r.ci_high), name: "區間上限" }, { value: r.n, name: "筆" }]);
-      });
+      hit.addEventListener("pointermove", function () { show(i); });
+      hit.addEventListener("pointerdown", function () { show(i); });
       hit.addEventListener("pointerleave", tip.hide);
+    });
+    svg.addEventListener("pointerleave", tip.hide); svg.addEventListener("blur", tip.hide);
+    svg.addEventListener("focus", function () { if (svg.matches(":focus-visible")) show(at); });
+    svg.addEventListener("keydown", function (e) {
+      var step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (e.key === "Escape") return tip.hide();
+      if (e.key === "Home") { e.preventDefault(); return show(0); }
+      if (e.key === "End") { e.preventDefault(); return show(rows.length - 1); }
+      if (!step) return;
+      e.preventDefault(); show(at + step);
     });
   }
 
@@ -510,7 +529,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
         marks.push(i); last = X(i);
       }
     });
-    var bottom = 0, places = [];
+    var bottom = 0, places = [], spans = [];
     cfg.panels.forEach(function (p) {
       var all = [].concat.apply([], p.series.map(function (s) { return s.values; }));
       var lo0 = Math.min.apply(null, all), hi0 = Math.max.apply(null, all);
@@ -539,16 +558,17 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
           stext(svg, m.l + pw + 8, l.y + 4, (wide ? l.s.name + " " : "") + num(l.s.values[n - 1], 2), "end-val");
         });
       }
+      spans.push([top, top + p.height]);
       bottom = top + p.height; y0 = bottom + GAP;
     });
     marks.forEach(function (i) { stext(svg, X(i), bottom + 18, cut === 4 ? cfg.dates[i].slice(0, 4) : +cfg.dates[i].slice(5, 7) + " 月", "tick", "middle"); });
     var cross = sv("g", { "class": "cross", visibility: "hidden" }, svg);
-    var rule = sv("line", { y1: TOP, y2: bottom }, cross);
+    var rules = spans.map(function (s) { return sv("line", { y1: s[0], y2: s[1] }, cross); });
     var pts = places.map(function (p) { return sv("circle", { r: 4.5, "class": "dot " + p.s.dot }, cross); });
     var tip = tooltip(host), at = n - 1;
     function show(i) {
       at = Math.max(0, Math.min(n - 1, i));
-      rule.setAttribute("x1", X(at)); rule.setAttribute("x2", X(at));
+      rules.forEach(function (r) { r.setAttribute("x1", X(at)); r.setAttribute("x2", X(at)); });
       places.forEach(function (p, k) { pts[k].setAttribute("cx", X(at)); pts[k].setAttribute("cy", p.Y(p.s.values[at])); });
       cross.setAttribute("visibility", "visible");
       tip.show(X(at), TOP, cfg.dates[at], places.map(function (p) { return { key: p.s.key, value: p.s.fmt(p.s.values[at]), name: p.s.name }; }));
@@ -622,9 +642,9 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
     });
   }
   var c = function (r, k) { return B[r].costs[k]; };
-  table($("tperf"), ["做法", "報酬", "波動", "最大回落", "換邊次數", "做空天數", "成本加倍後報酬"], RULE.map(function (r) {
+  table($("tperf"), ["做法", ["報酬", "未扣成本"], ["報酬", "扣成本後"], "波動", "最大回落", "換邊次數", "做空天數", ["報酬", "成本加倍"]], RULE.map(function (r) {
     var x = c(r[0], 1);
-    return { cells: [r[1], pct(x.annual_return, 1), num(x.annual_vol * 100, 1) + "%", num(-x.max_drawdown * 100, 1) + "%", x.flips, num(B[r[0]].short_share * 100, 0) + "%", pct(c(r[0], 2).annual_return, 1)] };
+    return { cells: [r[1], pct(c(r[0], 0).annual_return, 1), pct(x.annual_return, 1), num(x.annual_vol * 100, 1) + "%", num(-x.max_drawdown * 100, 1) + "%", x.flips, num(B[r[0]].short_share * 100, 0) + "%", pct(c(r[0], 2).annual_return, 1)] };
   }));
   $("s4").textContent = "空單比過去 250 天的中位數多就做空，否則做多，每年平均 " + pct(c("relative", 1).annual_return, 1) + "；外資淨空就跟著做空，每年平均 " + pct(c("follow", 1).annual_return, 1) + "；一直做多是 " + pct(c("long", 1).annual_return, 1) + "。";
 
@@ -649,7 +669,7 @@ footer { margin-top: 4rem; border-top: 2px solid var(--ink); padding-top: 0.75re
   $("s-change").textContent = "外資空單在 5 天內每多 1 萬口，之後一週的報酬平均差 " + pct(-T.change.b) + "，通過了兩種檢定（p 值是 " + pval(T.change.p_t) + " 和 " + pval(T.change.p_shift) + "）。但這個大小不穩定。";
   $("s-change2").textContent = "換起點後，報酬差只剩 " + pct(Math.max.apply(null, off)) + " 到 " + pct(Math.min.apply(null, off)) + "。往後 4 天那次通過了 t 檢定（p = " + pval(T.change_offset_4.p_t) + "），但平移檢定沒過（p = " + pval(T.change_offset_4.p_shift) + "）。如果每天都取一筆、把五種起點合起來算，報酬差是 " + pct(-T.change_daily.b) + "，兩種檢定都通過（p = " + pval(T.change_daily.p_t) + " 和 " + pval(T.change_daily.p_shift) + "）。";
   var avg = function (k) { return yr.reduce(function (a, t) { return a + t[k]; }, 0) / yr.length; };
-  $("s-year2").textContent = "一年不到 50 筆，樣本這麼少時，Stambaugh 偏誤可能讓每一年的斜率都偏向同一邊。用他的公式估，偏誤平均是 " + num(avg("bias") * 100, 3) + "%，各年斜率平均是 " + num(avg("b") * 100, 2) + "%" + (avg("bias") < 0 ? "，偏誤小而且方向相反，解釋不了各年同方向。" : "，解釋不了多少。") + "那麼，把空單跟過去比，而不是看絕對數量呢？扣掉過去 250 天的平均後，空單每多 1 萬口，之後一週報酬平均差 " + pct(-T.vs_past.b) + "，沒有通過（p 值是 " + pval(T.vs_past.p_t) + " 和 " + pval(T.vs_past.p_shift) + "）。";
+  $("s-year2").textContent = "一年不到 50 筆，樣本這麼少時，Stambaugh 偏誤可能讓每一年的斜率都偏向同一邊。照表 2 的正負號，用他的一階 AR(1) 公式估，偏誤平均是 " + pct(-avg("bias"), 3) + "，各年報酬差平均是 " + pct(-avg("b"), 2) + (-avg("bias") > 0 && -avg("b") < 0 ? "，偏誤小而且方向相反，解釋不了各年同方向。" : "，解釋不了多少。") + "不過這個一階公式只抓單週同期衝擊的相關，並不能排除跨越多週的延遲回饋（例如行情持續上漲後、避險空單在同一年內逐步增加，而單年迴歸隱含扣除了年底才知道的當年平均）。那麼，把空單跟過去比，而不是看絕對數量呢？扣掉過去 250 天的平均後，空單每多 1 萬口，之後一週報酬平均差 " + pct(-T.vs_past.b) + "，沒有通過（p 值是 " + pval(T.vs_past.p_t) + " 和 " + pval(T.vs_past.p_shift) + "）。";
 
   function draw() { dots($("c1"), g1, "五組的平均報酬和信賴區間，數字在下面的表。"); fig2(); dots($("c3"), g3, "兩組的平均報酬和信賴區間，數字在下面的表。"); fig4(); }
   draw();

@@ -1,6 +1,7 @@
 import http.client
 import io
 import ssl
+import urllib.error
 import zipfile
 
 import pytest
@@ -72,12 +73,13 @@ def test_ssl_context_is_not_strict_but_verifies():
     assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
 
 
-def test_broken_download_is_retried_then_reported(monkeypatch):
+@pytest.mark.parametrize("exc", [http.client.IncompleteRead(b""), urllib.error.URLError("reset")])
+def test_broken_download_is_retried_then_reported(monkeypatch, exc):
     class Reply(io.BytesIO):
         def read(self):
             tries.append(1)
             if len(tries) < fail_until:
-                raise http.client.IncompleteRead(b"")
+                raise exc
             return b"ok"
 
     monkeypatch.setattr(net.time, "sleep", lambda s: None)
@@ -85,6 +87,6 @@ def test_broken_download_is_retried_then_reported(monkeypatch):
     tries, fail_until = [], 3
     assert net._download("https://x.invalid") == b"ok"
     tries, fail_until = [], 99
-    with pytest.raises(http.client.IncompleteRead):
+    with pytest.raises(type(exc)):
         net._download("https://x.invalid")
     assert len(tries) == 3

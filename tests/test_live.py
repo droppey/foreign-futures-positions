@@ -27,5 +27,6 @@ def test_foreign_open_interest_matches_taifex(finmind_id, taifex_id):
     ours = {r["date"]: (r["long_open_interest_balance_volume"], r["short_open_interest_balance_volume"])
             for r in net.finmind("TaiwanFuturesInstitutionalInvestors", finmind_id, DATA_START, DATA_END)
             if r["institutional_investors"] == "外資"}
-    for day in random.sample(sorted(official), 10):
+    assert official, f"no TAIFEX rows returned for {taifex_id}"
+    for day in random.sample(sorted(official), min(10, len(official))):
         assert ours[day] == official[day], day

@@ -69,3 +69,15 @@ def test_prose_about_single_years_and_groups_holds():
 def test_site_links_paper():
     assert 'href="foreign-futures-positions.pdf"' in HTML
     assert (ROOT / "site" / "foreign-futures-positions.pdf").stat().st_size > 50_000
+
+
+def test_yearly_stambaugh_sign_matches_table2():
+    m = re.search(r'\$\("s-year2"\)\.textContent\s*=\s*([^\n]+)', HTML)
+    assert m, "#s-year2 assignment missing"
+    expr = m.group(1)
+    assert '-avg("bias")' in expr and '-avg("b")' in expr
+    assert not re.search(r'(?<!-)avg\("', expr), f"un-negated avg() in #s-year2: {expr}"
+    years = [t for k, t in TESTS.items() if k.startswith("year_")]
+    avg_b = sum(t["b"] for t in years) / len(years)
+    avg_bias = sum(t["bias"] for t in years) / len(years)
+    assert -avg_b < 0 < -avg_bias

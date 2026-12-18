@@ -59,6 +59,7 @@ def series(res: dict, out: Path) -> None:
         top.set_title("Foreign net position, 10,000 big-contract equivalents (below 0 = net short)", loc="left",
                       fontsize=8.5)
         bottom.plot(x, s["taiex"], color=INK, linewidth=1)
+        bottom.yaxis.set_major_formatter(matplotlib.ticker.StrMethodFormatter("{x:,.0f}"))
         bottom.set_title("TAIEX", loc="left", fontsize=8.5)
         _save(fig, out)
 
@@ -90,7 +91,9 @@ def backtest(res: dict, out: Path) -> None:
             b = res["backtest"][key]
             ax.plot(pd.to_datetime(b["dates"]), b["equity"], color=color, linewidth=1.4, linestyle=style, label=label)
         ax.set_yscale("log")
-        ax.set_yticks([0.5, 1, 2, 4], ["0.5", "1", "2", "4"])
+        ax.set_yticks([0.5, 1, 2, 4, 8], ["0.5", "1", "2", "4", "8"])
+        lo, hi = ax.get_ylim()
+        ax.set_ylim(lo, max(hi, 8.5))
         ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
         ax.axhline(1, color=AXIS, linewidth=0.8)
         ax.set_ylabel("Value of 1 invested (log scale)")
